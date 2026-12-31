@@ -1,0 +1,34 @@
+options obs=100; /* cap input rows for the captured run */
+libname path ".";
+/* small stand-in for the Compustat annual fundamentals table (funda) */
+data path.funda;
+length gvkey $6 indfmt $4 consol $2 popsrc $2 datafmt $4 tic $5 cusip $9 conm $30 acctstd $2;
+indfmt="INDL"; consol="C"; popsrc="D"; acctstd="DS";
+do t=1 to 4;
+  if t=1 then do; tic="DAL"; conm="DELTA AIR LINES INC"; gvkey="001380"; cusip="247361702"; k=1.0; end;
+  if t=2 then do; tic="UAL"; conm="UNITED AIRLINES HLDGS"; gvkey="010795"; cusip="910047109"; k=0.9; end;
+  if t=3 then do; tic="ALK"; conm="ALASKA AIR GROUP INC"; gvkey="001447"; cusip="011659109"; k=0.25; end;
+  if t=4 then do; tic="AAL"; conm="AMERICAN AIRLINES GROUP"; gvkey="001045"; cusip="02376R102"; k=1.1; end;
+  do fyear=2002 to 2014;
+    datafmt="STD";
+    datadate=mdy(12,31,fyear);
+    y=fyear-2002;
+    sale=k*(10000+700*y+(mod(y*7+t,5)*150));
+    cogs=sale*(0.80-0.005*mod(y,4));
+    at=k*(14000+500*y+mod(y*3+t,4)*200);
+    seq=k*(1500+200*y-mod(y*5+t,3)*100);
+    ebit=sale*(0.05+0.01*mod(y+t,5));
+    pi=ebit-k*(300-10*y);
+    ni=pi*(0.65+0.02*mod(y,3));
+    dltt=k*(5000-150*y);
+    invt=k*(300+15*y);
+    rect=k*(800+40*y+mod(y*2+t,3)*30);
+    act=k*(3000+120*y);
+    lct=k*(3500+100*y+mod(y+t,3)*50);
+    che=k*(1200+80*y);
+    output;
+  end;
+  datafmt="HIST_STD"; fyear=2008; sale=1; output;
+end;
+drop t k y;
+run;

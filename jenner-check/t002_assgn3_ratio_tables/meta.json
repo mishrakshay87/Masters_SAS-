@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_assgn3_ratio_tables",
+  "source_file": "assgn3.sas",
+  "source_blob_sha": "f75fa4c5117d5c9fc6abd3111ec0cfe06f27f6f4",
+  "source_commit": "f30e2168ec772651427593ee3748294477d114b5",
+  "notes": "Ten ratio tables from Compustat-style funda with PROC MEANS and PROC CORR per table; stand-in funda table generated in autoexec; libname and ods pdf paths redirected to the bundle directory"
+}

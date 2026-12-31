@@ -1,0 +1,509 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname path ".";
+NOTE: Libref PATH was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_a6e4071442fe483089017a992745abf4
+3          /* small stand-in for the Compustat annual fundamentals table (funda) */
+4          data path.funda;
+5          array v(*) ibc dpc txdc esubc xidoc mii cshpri capx ib dp dvp txt pi do epsfx epsfi epspx epspi
+6            esub xi xido xint xlr nopi oiadp oibdp sale cogs xsga xpr xrd capxv csho ceq ceqt ceql at dpact
+7            icapt ppent act lct pstkl dltt dlc reuna acominc seqo re rea dv rect che invt xad ibadj dvc aco
+8            gdwl intan ao ivaeq ivao ppegt lt txditc lo mib pstk seq cshfd tstkn;
+9          do i=1 to 20;
+10           do j=1 to dim(v);
+11             v(j)=100+j*10+mod(i*j,17)*5;
+12           end;
+13           ajex=1+0.05*mod(i,3);
+14           output;
+15         end;
+16         drop i j;
+17         run;
+
+NOTE: The data set PATH.FUNDA has 20 observations and 73 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+18
+19         libname path ".";
+NOTE: Libref PATH was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_a6e4071442fe483089017a992745abf4
+20
+21
+22         data path.data_table1 (keep=Cash_Flow1 Cash_Flow2 Capital_Exp Cash_Flow_perShare1 Cash_Flow_perShare2 Cash_Flow_perShare3 Eq_in_Earnings_per_Sh) ;
+23         set path.funda;
+24         Cash_Flow1=IBC + DPC + TXDC + ESUBC + XIDOC + MII;
+25         Cash_Flow2=(IBC +DPC + TXDC +ESUBC +XIDOC)/(CSHPRI * AJEX);
+26         Capital_Exp=CAPX/(CSHPRI * AJEX);
+27         Cash_Flow_perShare1=(IBC +DPC)/(CSHPRI * AJEX);
+28         Cash_Flow_perShare2=(IBC + DPC + TXDC + ESUBC +XIDOC + MII)/(CSHPRI *AJEX);
+29         Cash_Flow_perShare3=(IBC + DPC + TXDC + ESUBC + XIDOC)/(CSHPRI * AJEX);
+30         Eq_in_Earnings_per_Sh=ESUBC/(CSHPRI * AJEX);
+31         run;
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE1 has 20 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+32
+33         data path.data_table2 (keep= Cash_Flow Pref_Div_Cov Tax_Rate Cash_Flow1 Dep_and_Amort Discont_Op EarningsperShare X EPS_1 EPS_2 EquityinEarnings Items1 ItemsandDiscontOp InterestExp  LaborandRelatedCosts NonopInc OpIncAfterDep OpIncBeforeDep1 OpIncBeforeDep2 PensionExp  PretaxInc  ResDevExp Sales);
+34         set path.funda;
+35         Cash_Flow=IB + DP;
+36         Pref_Div_Cov=IB/DVP;
+37         Tax_Rate=(TXT/PI) * 100;
+38         Cash_Flow1=(IB + DP)/(CSHPRI * AJEX);
+39         Dep_and_Amort=DP/(CSHPRI * AJEX);
+40         Discont_Op=DO/(CSHPRI * AJEX);
+41         EarningsperShare=	EPSFX/AJEX;
+42         X=EPSFI/AJEX;
+43         EPS_1=	EPSPX/AJEX;
+44         EPS_2=	EPSPI/AJEX;
+45         EquityinEarnings=	ESUB/(CSHPRI * AJEX);
+46         Items1=	XI/(CSHPRI * AJEX);
+47         ItemsandDiscontOp=	XIDO/(CSHPRI * AJEX);
+48         InterestExp=	XINT/(CSHPRI * AJEX);
+49         LaborandRelatedCosts=	XLR/(CSHPRI * AJEX);
+50         NonopInc=	NOPI/(CSHPRI * AJEX);
+51         OpIncAfterDep=	OIADP/(CSHPRI * AJEX);
+52         OpIncBeforeDep1=	OIBDP/(CSHPRI * AJEX);
+53         OpIncBeforeDep2=	(SALE-COGS-XSGA)/(CSHPRI * AJEX);
+54         PensionExp=	XPR/(CSHPRI * AJEX);
+55         PretaxInc=	PI/(CSHPRI * AJEX);
+56         ResDevExp=	XRD/(CSHPRI * AJEX);
+57         Sales=SALE/(CSHPRI * AJEX);
+58         run;
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE2 has 20 observations and 23 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+59         data path.data_table3 (keep=AdvtExp CostofGoodsSold DepandAmort IntExp LaborandRelatedExp  NonopInc PensionRetirementExp RentalExp RandDExp SGAExp CashFlowMargin1 CashFlowMargin2 CashFlowMargin3 CashFlowMargin4 NetProfitMargin OpMAfterDepreciation  OpMBeforeDepreciation PretaxProfitMargin);
+60         set path.funda;
+61         AdvtExp=(XAD/SALE) * 100;
+62         CostofGoodsSold=(COGS/SALE) * 100;
+63         DepandAmort=(DP/SALE) * 100;
+64         IntExp=(XINT/SALE) * 100;
+65         LaborandRelatedExp=(XLR/SALE) * 100;
+66         NonopInc=(NOPI/SALE) * 100;
+67         PensionRetirementExp=(XPR/SALE) * 100;
+68         RentalExp=(XRD/SALE) * 100;
+69         RandDExp=(XSGA/SALE) * 100;
+70         SGAExp=(XSGA/SALE) * 100;
+71         CashFlowMargin1=((IBC + DPC)/SALE) * 100;
+72         CashFlowMargin2=((IBC + DPC + TXDC + ESUBC+ XIDOC + MII)/SALE) * 100;
+73         CashFlowMargin3=((IBC + DPC + TXDC + ESUBC+ XIDOC)/SALE) * 100;
+74         CashFlowMargin4=((IB + DP)/SALE) * 100;
+75         NetProfitMargin=(IB/SALE) * 100;
+76         OpMAfterDepreciation=((OIBDP- DP)/SALE) * 100 or (OAIDP/SALE) * 100;
+77         OpMBeforeDepreciation=(OIBDP/SALE) * 100;
+78         PretaxProfitMargin=(PI/SALE) * 100;
+79         run;
+NOTE: Variable OAIDP is uninitialized.
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      20 at 76:56   20 at 76:63
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE3 has 20 observations and 18 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+80
+81         data path.data_table4 (keep=GrossAsst	InvCap	NetOpAsst	StckholdersEq	TotDebt	TotEarningAsst	WorkingCap	CapExp	CommEqu_Tangible	CommEq_LiquidatingVal	CommEq_Tot	GrossAssets	NetOpAsst	Prop_PlantandEquip_T	TotNetAsst	Work_Cap);
+82         set path.funda;
+83         GrossAsst=AT + DPACT;
+84         InvCap=ICAPT;
+85         NetOpAsst=PPENT + ACT-LCT;
+86         StckholdersEq=PSTKL + CEQT;
+87         TotDebt=DLTT + DLC;
+88         TotEarningAsst=PPENT + ACT;
+89         WorkingCap=ACT-LCT;
+90         CapExp=CAPXV/(CSHO * AJEX);
+91         CommEqu_Tangible=CEQT/(CSHO * AJEX);
+92         CommEq_LiquidatingVal=CEQL/(CSHO * AJEX);
+93         CommEq_Tot=CEQ/(CSHO * AJEX);
+94         GrossAssets=(AT + DPACT)/(CSHO * AJEX);
+95         NetOpAsst=(PPENT + ACT-LCT)/(CSHO *AJEX);
+96         Prop_PlantandEquip_T=PPENT/(CSHO * AJEX);
+97         TotNetAsst=AT/(CSHO * AJEX);
+98         Work_Cap=(ACT-LCT)/(CSHO * AJEX);
+99         run;
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE4 has 20 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+100
+101
+102        data path.data_table5 (keep=RetEarnings BegofYear EndofYear OtherChanges) ;
+103        set path.funda;
+104        RetEarnings=REUNA + ACOMINC + SEQO;
+105        BegofYear=lag1(RE);
+106        EndofYear=RE;
+107        OtherChanges=RE-lag1(RE)-REA-IBC-XIDOC + DV;
+108        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 107:16   1 at 107:25   1 at 107:29   1 at 107:33   1 at 107:40
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE5 has 20 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+109
+110
+111        data path.data_table6 (keep=AccountsReceivableTurnover	AccountsReceivables	CshandShort_TermInv	Inventories	InventoryTurnover	No_ofDays_Sales	Sales_perCash	Sales_per_CommEq	Tangible	Liquidating_Val	Sales_per_Invest_Cap);
+112        set path.funda;
+113        AccountsReceivableTurnover=SALE/((RECT + lag1(RECT))/2);
+114        AccountsReceivables=(RECT/SALE) * 100;
+115        CshandShort_TermInv=(CHE/SALE) * 100;
+116        Inventories=(INVT/SALE) * 100;
+117        InventoryTurnover=COGS/((INVT + lag1(INVT))/2);
+118        No_ofDays_Sales=((INVT + lag1(INVT))/2)/(COGS/365);
+119        Sales_perCash=SALE/CHE;
+120        Sales_per_CommEq=SALE/CEQ;
+121        Tangible=SALE/CEQT;
+122        Liquidating_Val=SALE/CEQL;
+123        Sales_per_Invest_Cap=SALE/ICAPT;
+124        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 113:32   1 at 113:40   1 at 113:53   1 at 117:23   1 at 117:31   1 at 117:44   1 at 118:24   1 at 118:37   1 at 118:46
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE6 has 20 observations and 11 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+125
+126        data path.data_table7 (keep=_ItemasbyAvgLong_TermDebt	_ItembyAvgTotalDebt	_ItembyCurrAssets1	_ItembyCurrAssets2	_ItembyCurrAssets3	_ItembyCurrAssets4	_ItembyIntangibles	_ItembyTotAsst1	_ItembyTotAsst2	_ItembyTotAsst3	_ItembyTotAsst4	_ItembyTotAsst5	_ItembyTotAsst6	_ItembyTotAsst7	_ItembyTotAsst8	_ItembyTotAsst9	_ItembyTotDebt	_ItembyTotLiab	_ItembyTotLiab1	_ItembyTotLiab2	_ItembyTotLiab3	_ItembyTotLiab4	_ItembyTotLiab5	_ItembyTotLiab6	_ItembyTotLiab7	_ItembyTotLiabandSE	_ItembyTotLiabandSE2	Cap_Exp_Cov	CurrentRatio	Debt_Eq_Ratios1	Debt_Eq_Ratios2	Debt_Eq_Ratios3	Debt_Eq_Ratios4	Debt_Eq_Ratios5	Debt_Eq_Ratios6	Debt_Eq_Ratios7	Debt_Eq_Ratios8	Int_Cov1	Int_Cov2	Int_Cov3);
+127        set path.funda;
+128        _ItemasbyAvgLong_TermDebt=(XINT/((DLTT + lag1(DLTT))/2)) * 100;
+129        _ItembyAvgTotalDebt=XINT/((DLTT + lag1(DLTT)+ DLC + lag1(DLC)/2)) *100;
+130        _ItembyCurrAssets1=(CHE/ACT) * 100;
+131        _ItembyCurrAssets2=(ACO/ACT) * 100;
+132        _ItembyCurrAssets3=(INVT/ACT) * 100;
+133        _ItembyCurrAssets4=(RECT/ACT) * 100;
+134        _ItembyIntangibles=(GDWL/INTAN) * 100;
+135        _ItembyTotAsst1=(AO/AT) * 100;
+136        _ItembyTotAsst2=(ACT/AT) * 100;
+137        _ItembyTotAsst3=(GDWL/AT) * 100;
+138        _ItembyTotAsst4=(INTAN/AT) * 100;
+139        _ItembyTotAsst5=((IVAEQ + IVAO)/AT) * 100;
+140        _ItembyTotAsst6=(IVAEQ/AT) * 100;
+141        _ItembyTotAsst7=(PPEGT/AT) * 100;
+142        _ItembyTotAsst8=(PPENT/AT) * 100;
+143        _ItembyTotAsst9=((DLTT + DLC)/AT) * 100;
+144        _ItembyTotDebt=(DLC/(DLTT + DLC)) * 100;
+145        _ItembyTotLiab=(LCT/LT) * 100;
+146        _ItembyTotLiab1=(TXDITC/LT) * 100;
+147        _ItembyTotLiab2=(XINT/LT) * 100;
+148        _ItembyTotLiab3=(LO/LT) * 100;
+149        _ItembyTotLiab4=(DLTT/LT) * 100;
+150        _ItembyTotLiab5=(MIB/LT) * 100;
+151        _ItembyTotLiab6=(PSTK/LT) * 100;
+152        _ItembyTotLiab7=(PSTKL/LT) * 100;
+153        _ItembyTotLiabandSE=(CEQ/AT) * 100;
+154        _ItembyTotLiabandSE2=(SEQ/AT) * 100;
+155        Cap_Exp_Cov=(DP + IBADJ-DVC)/CSHO;
+156        CurrentRatio=ACT/LCT;
+157        Debt_Eq_Ratios1=DLTT/CEQ;
+158        Debt_Eq_Ratios2=DLTT/CEQT;
+159        Debt_Eq_Ratios3=DLTT/SEQ;
+160        Debt_Eq_Ratios4=DLTT/(PSTKL + CEQT);
+161        Debt_Eq_Ratios5=LT/CEQ;
+162        Debt_Eq_Ratios6=LT/CEQT;
+163        Debt_Eq_Ratios7=LT/SEQ;
+164        Debt_Eq_Ratios8=LT/(PSTKL + CEQT);
+165        Int_Cov1=(XINT + IB)/XINT;
+166        Int_Cov2=(XINT +PI)/XINT;
+167        Int_Cov3=(CHE + RECT)/LCT;
+168        run;
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      1 at 128:32   1 at 128:40   1 at 128:53   1 at 128:58   1 at 129:25   1 at 129:33   1 at 129:45   1 at 129:51   1 at 129:62   1 at 129:67
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE7 has 20 observations and 40 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+169
+170        data path.data_table8 (keep=Item_Csh_Flow1 Item_Csh_Flow2 Item_Csh_Flow3 Item_Inc_Before_Items Item_PPT1 Item_PPT2 Item_PPT3);
+171        set path.funda;
+172        Item_Csh_Flow1=(DV/(IBC + DPC)) * 100;
+173        Item_Csh_Flow2=(DV/(IBC + DPC + TXDC +ESUBC + XIDOC + MII)) * 100;
+174        Item_Csh_Flow3=(DV/(IBC + XIDOC + DPC +TXDC + ESUBC)) * 100;
+175        Item_Inc_Before_Items=(DV/IBADJ) * 100;
+176        Item_PPT1=(DP/PPEGT) * 100;
+177        Item_PPT2=(PPENT/PPEGT) * 100;
+178        Item_PPT3=(DP/PPENT) * 100;
+179        run;
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE8 has 20 observations and 7 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+180
+181
+182        data path.data_table9 (keep=Comm_Sh_Adj Comm_Sh_Earning_Basic_Adj Comm_Sh_Earning_Dil_Adj TreasuryStock_Comm_Sh);
+183        set path.funda;
+184        Comm_Sh_Adj=CSHO * AJEX;
+185        Comm_Sh_Earning_Basic_Adj=CSHPRI * AJEX;
+186        Comm_Sh_Earning_Dil_Adj=CSHFD * AJEX;
+187        TreasuryStock_Comm_Sh=TSTKN * AJEX;
+188        run;
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE9 has 20 observations and 4 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+189
+190
+191        data path.data_table10 (keep=DividendPayoutRatio);
+192        set path.funda;
+193        DividendPayoutRatio=DVC/IBADJ;
+194        run;
+
+NOTE: There were 20 observations read from the data set PATH.FUNDA.
+NOTE: The data set PATH.DATA_TABLE10 has 20 observations and 1 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+195
+196        ods pdf file = "OutputAssgn3.pdf";
+197
+198        proc means data=path.data_table1 N mean median std min max;
+199        var Cash_Flow1 Cash_Flow2 Capital_Exp Cash_Flow_perShare1 Cash_Flow_perShare2 Cash_Flow_perShare3 Eq_in_Earnings_per_Sh;
+200        Title "Changes in financial position";
+201        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE1.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+202
+203        PROC CORR data=path.data_table1 nosimple;
+204        TITLE "Correlation table1";
+205        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+206
+207        proc means data=path.data_table2 N mean median std min max;
+208        var Cash_Flow Pref_Div_Cov Tax_Rate Cash_Flow1 Dep_and_Amort Discont_Op EarningsperShare X EPS_1 EPS_2 EquityinEarnings Items1 ItemsandDiscontOp InterestExp LaborandRelatedCosts NonopInc OpIncAfterDep OpIncBeforeDep1 OpIncBeforeDep2 PensionExp PretaxInc ResDevExp Sales;
+209        Title "Income Statement";
+210        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE2.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+211
+212        PROC CORR data=path.data_table2 nosimple;
+213        TITLE "Correlation-table2";
+214        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+215
+216
+217        proc means data=path.data_table3 N mean median std min max;
+218        var AdvtExp CostofGoodsSold DepandAmort IntExp LaborandRelatedExp NonopInc PensionRetirementExp RentalExp RandDExp SGAExp CashFlowMargin1 CashFlowMargin2 CashFlowMargin3 CashFlowMargin4 NetProfitMargin OpMAfterDepreciation OpMBeforeDepreciation PretaxProfitMargin;
+219        Title "Operating_Margins";
+220        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE3.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+221
+222        PROC CORR data=path.data_table3 nosimple;
+223        TITLE "Correlation-table3";
+224        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+225
+226
+227        proc means data=path.data_table4 N mean median std min max;
+228        var GrossAsst InvCap NetOpAsst StckholdersEq TotDebt TotEarningAsst WorkingCap CapExp CommEqu_Tangible CommEq_LiquidatingVal CommEq_Tot GrossAssets NetOpAsst Prop_PlantandEquip_T TotNetAsst Work_Cap;
+229        Title "Balance Sheet";
+230        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE4.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+231
+232        PROC CORR data=path.data_table4 nosimple;
+233        TITLE "Correlation-table4";
+234        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+235
+236        proc means data=path.data_table5 N mean median std min max;
+237        var RetEarnings BegofYear EndofYear OtherChanges;
+238        Title "Retained Earnings Statement";
+239        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE5.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+240
+241        PROC CORR data=path.data_table5 nosimple;
+242        TITLE "Correlation-table5";
+243        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+244
+245        proc means data=path.data_table6 N mean median std min max;
+246        var AccountsReceivableTurnover AccountsReceivables CshandShort_TermInv Inventories InventoryTurnover No_ofDays_Sales Sales_perCash Sales_per_CommEq Tangible Liquidating_Val Sales_per_Invest_Cap;
+247        TITLE "TurnoverRatios";
+248        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE6.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+249        PROC CORR data=path.data_table6 nosimple;
+250        TITLE "Correlation-table6";
+251        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+252
+253
+254        proc means data=path.data_table7 N mean median std min max;
+255        var _ItemasbyAvgLong_TermDebt _ItembyAvgTotalDebt _ItembyCurrAssets1 _ItembyCurrAssets2 _ItembyCurrAssets3 _ItembyCurrAssets4 _ItembyIntangibles _ItembyTotAsst1 _ItembyTotAsst2 _ItembyTotAsst3 _ItembyTotAsst4 _ItembyTotAsst5 _ItembyTotAsst6 _ItembyTotAsst7 _ItembyTotAsst8 _ItembyTotAsst9 _ItembyTotDebt _ItembyTotLiab _ItembyTotLiab1 _ItembyTotLiab2 _ItembyTotLiab3 _ItembyTotLiab4 _ItembyTotLiab5 _ItembyTotLiab6 _ItembyTotLiab7 _ItembyTotLiabandSE _ItembyTotLiabandSE2 Cap_Exp_Cov CurrentRatio Debt_Eq_Ratios1 Debt_Eq_Ratios2 Debt_Eq_Ratios3 Debt_Eq_Ratios4 Debt_Eq_Ratios5 Debt_Eq_Ratios6 Debt_Eq_Ratios7 Debt_Eq_Ratios8 Int_Cov1 Int_Cov2 Int_Cov3;
+256        Title "Criteria of financial soundness";
+257        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE7.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+258
+259
+260        PROC CORR data=path.data_table7 nosimple;
+261        TITLE "Correlation-table7";
+262        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+263
+264        proc means data=path.data_table8 N mean median std min max;
+265        var Item_Csh_Flow1 Item_Csh_Flow2 Item_Csh_Flow3 Item_Inc_Before_Items Item_PPT1 Item_PPT2 Item_PPT3;
+266        Title "Management Decision";
+267        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE8.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+268        PROC CORR data=path.data_table8 nosimple;
+269        TITLE "Correlation-table8";
+270        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+271
+272        proc means data=path.data_table9 N mean median std min max;
+273        var Comm_Sh_Adj Comm_Sh_Earning_Basic_Adj Comm_Sh_Earning_Dil_Adj TreasuryStock_Comm_Sh;
+274        Title "Price and Market Data";
+275        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE9.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+276
+277        PROC CORR data=path.data_table9 nosimple;
+278        TITLE "Correlation-table9";
+279        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+280
+281        proc means data=path.data_table10 N mean median std min max;
+282        var DividendPayoutRatio;
+283        Title "Price Ratios";
+284        run;
+NOTE: There were 20 observations read from the data set PATH.DATA_TABLE10.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+285
+286        PROC CORR data=path.data_table10 nosimple;
+287        TITLE "Correlation-table10";
+288        run;
+NOTE: PROCEDURE CORR used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+289
+290        ods pdf close;
+NOTE: ODS PDF: rendering images at 150 DPI.
+NOTE: ODS PDF: wrote report to /tmp/work/r_a6e4071442fe483089017a992745abf4/OutputAssgn3.pdf.

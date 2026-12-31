@@ -1,0 +1,362 @@
+1          options obs=100; /* cap input rows for the captured run */
+NOTE: Option OBS changed to 100.
+2          libname path ".";
+NOTE: Libref PATH was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_1108a46aeb5740f4aa5a0687b42a086b
+3          /* small stand-in for the Compustat annual fundamentals table (funda) */
+4          data path.funda;
+5          length gvkey $6 indfmt $4 consol $2 popsrc $2 datafmt $4 tic $5 cusip $9 conm $30 acctstd $2;
+6          indfmt="INDL"; consol="C"; popsrc="D"; acctstd="DS";
+7          do t=1 to 4;
+8            if t=1 then do; tic="DAL"; conm="DELTA AIR LINES INC"; gvkey="001380"; cusip="247361702"; k=1.0; end;
+9            if t=2 then do; tic="UAL"; conm="UNITED AIRLINES HLDGS"; gvkey="010795"; cusip="910047109"; k=0.9; end;
+10           if t=3 then do; tic="ALK"; conm="ALASKA AIR GROUP INC"; gvkey="001447"; cusip="011659109"; k=0.25; end;
+11           if t=4 then do; tic="AAL"; conm="AMERICAN AIRLINES GROUP"; gvkey="001045"; cusip="02376R102"; k=1.1; end;
+12           do fyear=2002 to 2014;
+13             datafmt="STD";
+14             datadate=mdy(12,31,fyear);
+15             y=fyear-2002;
+16             sale=k*(10000+700*y+(mod(y*7+t,5)*150));
+17             cogs=sale*(0.80-0.005*mod(y,4));
+18             at=k*(14000+500*y+mod(y*3+t,4)*200);
+19             seq=k*(1500+200*y-mod(y*5+t,3)*100);
+20             ebit=sale*(0.05+0.01*mod(y+t,5));
+21             pi=ebit-k*(300-10*y);
+22             ni=pi*(0.65+0.02*mod(y,3));
+23             dltt=k*(5000-150*y);
+24             invt=k*(300+15*y);
+25             rect=k*(800+40*y+mod(y*2+t,3)*30);
+26             act=k*(3000+120*y);
+27             lct=k*(3500+100*y+mod(y+t,3)*50);
+28             che=k*(1200+80*y);
+29             output;
+30           end;
+31           datafmt="HIST_STD"; fyear=2008; sale=1; output;
+32         end;
+33         drop t k y;
+34         run;
+
+NOTE: The data set PATH.FUNDA has 56 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+35
+36         libname path ".";
+NOTE: Libref PATH was successfully assigned as follows:
+      Engine:        PARQUET
+      Physical Name: /tmp/work/r_1108a46aeb5740f4aa5a0687b42a086b
+37
+38         %let var=ni seq ebit at dltt pi sale cogs invt rect act lct che;
+39
+40
+41         data comp;
+42         set path.funda;
+43         if fyear<=2013 and fyear>=2003 then output;
+44         run;
+
+NOTE: There were 56 observations read from the data set PATH.FUNDA.
+NOTE: The data set WORK.COMP has 48 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+45
+46         data comp1;
+47         set comp(keep=gvkey datadate fyear indfmt consol popsrc datafmt tic cusip conm acctstd &var);
+48         if datafmt="STD" then output;
+49         run;
+
+NOTE: There were 48 observations read from the data set WORK.COMP.
+NOTE: The data set WORK.COMP1 has 44 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+50
+51         data comp_dal;
+52         set comp1;
+53         if tic="DAL" then output;
+54         run;
+
+NOTE: There were 44 observations read from the data set WORK.COMP1.
+NOTE: The data set WORK.COMP_DAL has 11 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+55
+56         data comp_ual;
+57         set comp1;
+58         if tic="UAL" then output;
+59         run;
+
+NOTE: There were 44 observations read from the data set WORK.COMP1.
+NOTE: The data set WORK.COMP_UAL has 11 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+60
+61         data comp_alk;
+62         set comp1;
+63         if tic="ALK" then output;
+64         run;
+
+NOTE: There were 44 observations read from the data set WORK.COMP1.
+NOTE: The data set WORK.COMP_ALK has 11 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+65
+66         data comp_aal;
+67         set comp1;
+68         if tic="AAL" then output;
+69         run;
+
+NOTE: There were 44 observations read from the data set WORK.COMP1.
+NOTE: The data set WORK.COMP_AAL has 11 observations and 24 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+70
+71         %macro cal(dataset);
+72              data &dataset(keep=fyear ROE ROA ROC Tax_burden Interest_burden Profit_margin Total_assetturnover Leverage_ratio Fixed_assetturnover
+73                                 Inventory_turn Days_receive current_ratio quick_ratio cash_ratio);
+74         	 set &dataset;
+75              lag_seq = lag1(seq);
+76              lag_at=lag1(at);
+77              lag_invt=lag1(invt);
+78              lag_rect=lag1(rect);
+79              ROE=2*ni/(lag_seq+seq);
+80         	 ROA=2*ebit/(lag_at+at);
+81              ROC=ebit/(dltt+seq);
+82              Tax_burden=ni/pi;
+83              Interest_burden=pi/ebit;
+84              Profit_margin=ebit/sale;
+85              Total_assetturnover=sale/at;
+86              Leverage_ratio=at/seq;
+87         ******************asset utilization**********************;
+88              Fixed_assetturnover=2*sale/(at+lag_at);
+89              Inventory_turn=2*cogs/(invt+lag_invt);
+90              Days_receive=(rect+lag_rect)/sale*365;
+91              current_ratio=act/lct;
+92              quick_ratio=(che+rect)/lct;
+93              cash_ratio=che/lct;
+94              if fyear=2003 then delete;
+95              array missing _numeric_;
+96              do over missing;
+97                 if missing= . then delete;
+98              end;
+99         	 run;
+100        %mend;
+101
+102        %cal(comp_aal);
+WARNING: The array MISSING has the same name as a function. Parenthesized references to MISSING are array references, not function references, for the rest of the DATA step.
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: There were 11 observations read from the data set WORK.COMP_AAL.
+NOTE: The data set WORK.COMP_AAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+103        %cal(comp_dal);
+WARNING: The array MISSING has the same name as a function. Parenthesized references to MISSING are array references, not function references, for the rest of the DATA step.
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: There were 11 observations read from the data set WORK.COMP_DAL.
+NOTE: The data set WORK.COMP_DAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+104        %cal(comp_ual);
+WARNING: The array MISSING has the same name as a function. Parenthesized references to MISSING are array references, not function references, for the rest of the DATA step.
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: There were 11 observations read from the data set WORK.COMP_UAL.
+NOTE: The data set WORK.COMP_UAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+105        %cal(comp_alk);
+WARNING: The array MISSING has the same name as a function. Parenthesized references to MISSING are array references, not function references, for the rest of the DATA step.
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+
+NOTE: There were 11 observations read from the data set WORK.COMP_ALK.
+NOTE: The data set WORK.COMP_ALK has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.01 seconds
+      cpu time            0.01 seconds
+      
+
+106
+107        %macro renameVars(dataset , company);
+108        data &dataset;
+109        set &dataset;
+110        	rename ROE=&company._roe ROA=&company._roa ROC=&company._roc tax_burden=&company._tax_burden Interest_burden=&company._Interest_burden
+111        			Profit_margin=&company._Profit_margin Total_assetturnover=&company._Total_assetturnover
+112        			Leverage_ratio=&company._Leverage_ratio Fixed_assetturnover=&company._Fixed_assetturnover
+113               		Inventory_turn=&company._Inventory_turn Days_receive=&company._Days_receive current_ratio=&company._current_ratio
+114               		quick_ratio=&company._quick_ratio cash_ratio=&company._cash_ratio ;
+115             run;
+116        %mend;
+117
+118        %renameVars(comp_aal, aal);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_AAL.
+NOTE: The data set WORK.COMP_AAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+119        %renameVars(comp_dal, dal);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_DAL.
+NOTE: The data set WORK.COMP_DAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+120        %renameVars(comp_ual, ual);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_UAL.
+NOTE: The data set WORK.COMP_UAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+121        %renameVars(comp_alk, alk);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_ALK.
+NOTE: The data set WORK.COMP_ALK has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+122
+123
+124
+125        %macro findStat(dataset);
+126
+127        data &dataset;
+128        set &dataset;
+129        run;
+130
+131        proc means data=&dataset n mean std min max;
+132        class fyear;
+133        run;
+134        %mend;
+135
+136        %findStat(comp_aal);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_AAL.
+NOTE: The data set WORK.COMP_AAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 10 observations read from the data set WORK.COMP_AAL.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+137        %findStat(comp_dal);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_DAL.
+NOTE: The data set WORK.COMP_DAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 10 observations read from the data set WORK.COMP_DAL.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+138        %findStat(comp_ual);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_UAL.
+NOTE: The data set WORK.COMP_UAL has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 10 observations read from the data set WORK.COMP_UAL.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+139        %findStat(comp_alk);
+
+NOTE: There were 10 observations read from the data set WORK.COMP_ALK.
+NOTE: The data set WORK.COMP_ALK has 10 observations and 15 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+NOTE: There were 10 observations read from the data set WORK.COMP_ALK.
+NOTE: PROCEDURE MEANS used (Total process time):
+      real time           0.00 seconds
+      cpu time            0.00 seconds
+      
+
+140        data Plot;
+141        merge Comp_dal Comp_ual Comp_alk Comp_aal;
+142        by fyear;
+143        run;
+
+NOTE: There were 10 observations read from the data set WORK.COMP_DAL.
+NOTE: There were 10 observations read from the data set WORK.COMP_UAL.
+NOTE: There were 10 observations read from the data set WORK.COMP_ALK.
+NOTE: There were 10 observations read from the data set WORK.COMP_AAL.
+NOTE: The data set WORK.PLOT has 10 observations and 57 variables.
+NOTE: DATA statement used (Total process time):
+      real time           0.02 seconds
+      cpu time            0.02 seconds
+      
+
+144
+145        ods pdf file = "Weagley.pdf";
+146
+147        %macro plotgraph(stats);
+148        proc gplot data=plot;
+149          symbol i=join v=none;
+150          plot (dal_&stats ual_&stats alk_&stats aal_&stats)*fyear/overlay
+151                         autovref
+152        				 LAUTOVREF=2 CAUTOVREF=BLACK WAUTOVREF=1 ;
+153          title1 &stats." Comparision";
+154          footnote1 "Source: Compustat";
+155        run;
+156        quit;
+157        %mend;

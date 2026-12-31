@@ -1,0 +1,7 @@
+{
+  "bundle": "t001_assignment1_airline_ratios",
+  "source_file": "Assignment1.sas",
+  "source_blob_sha": "666449228dc15c0324b48f73eb1d45f3e75d0ce7",
+  "source_commit": "f30e2168ec772651427593ee3748294477d114b5",
+  "notes": "Airline financial-ratio pipeline (ROE/ROA/turnover/liquidity for DAL, UAL, ALK, AAL); stand-in funda table generated in autoexec; libname and ods pdf paths redirected to the bundle directory"
+}
