@@ -1,0 +1,16 @@
+{
+  "_captured_at": "2026-12-31T08:41:59.755878Z",
+  "_captured_run_id": "r_1108a46aeb5740f4aa5a0687b42a086b",
+  "status": "ok",
+  "exit_code": 1,
+  "log_contains": [
+    "NOTE: The data set PATH.FUNDA has 56 observations and 24 variables.",
+    "NOTE: There were 56 observations read from the data set PATH.FUNDA.",
+    "NOTE: The data set WORK.COMP has 48 observations and 24 variables.",
+    "NOTE: There were 48 observations read from the data set WORK.COMP."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ]
+}
